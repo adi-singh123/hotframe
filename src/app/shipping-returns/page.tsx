@@ -1,0 +1,3 @@
+import { InfoPage } from "@/components/info-page";
+export const metadata = { title: "Shipping & returns" };
+export default function Page() { return <InfoPage title={"Shipping & returns"} intro={"Find information about delivery and return requests for frames."} sections={[{ title: "Shipping", text: "Delivery times and charges depend on the destination and will be confirmed with the order." },{ title: "Returns", text: "If your frame arrives damaged or differs from your order, contact support with your order details and photos." },{ title: "Refunds", text: "Eligible refunds are reviewed after the return request is confirmed." }]} />; }

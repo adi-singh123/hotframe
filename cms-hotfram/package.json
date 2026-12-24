@@ -1,0 +1,1 @@
+{"name":"cms-hotfram","version":"1.0.0","private":true,"scripts":{"start":"node --env-file=.env server.cjs"},"engines":{"node":">=22.13.0"}}

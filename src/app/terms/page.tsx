@@ -1,0 +1,3 @@
+import { InfoPage } from "@/components/info-page";
+export const metadata = { title: "Terms of service" };
+export default function Page() { return <InfoPage title={"Terms of service"} intro={"These sample terms describe the use of the frame marketplace."} sections={[{ title: "Products and prices", text: "Product images and prices are shown for guidance. Availability and final prices should be confirmed before ordering." },{ title: "Orders", text: "An order is subject to confirmation and product availability." },{ title: "Site content", text: "Please use the site lawfully and respect the rights of content owners." }]} />; }

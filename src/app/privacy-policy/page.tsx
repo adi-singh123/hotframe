@@ -1,0 +1,3 @@
+import { InfoPage } from "@/components/info-page";
+export const metadata = { title: "Privacy policy" };
+export default function Page() { return <InfoPage title={"Privacy policy"} intro={"This sample policy describes how information may be handled when you use the site."} sections={[{ title: "Information we collect", text: "When you place an order or contact us, we may collect your name, contact details and delivery address." },{ title: "How information is used", text: "We use this information to respond to enquiries, fulfill orders and support customers." },{ title: "Your choices", text: "Contact our support team to request access, correction or deletion of your information." }]} />; }
