@@ -1,0 +1,11 @@
+// Public starter copy. Existing database records are never overwritten.
+const pages=[
+ ['about','About us','Hot Wheels Frames brings car-inspired frame designs to collectors and enthusiasts.',[{title:'Our story',text:'We started with a love for automotive design and the small details that make a collection personal.'},{title:'Our collection',text:'Explore frame designs, compare prices and choose a piece for your space.'}]],
+ ['contact','Contact us','Get in touch with our team for questions about frames and orders.',[{title:'Email support',text:'Contact our team for product questions, order updates or general enquiries.'},{title:'Support hours',text:'Monday to Saturday, 10 am to 6 pm IST.'}]],
+ ['privacy-policy','Privacy policy','This sample policy describes how information may be handled when you use the site.',[{title:'Information we collect',text:'When you place an order or contact us, we may collect your name, contact details and delivery address.'},{title:'How information is used',text:'We use this information to respond to enquiries, fulfill orders and support customers.'},{title:'Your choices',text:'Contact support to request access, correction or deletion of your information.'}]],
+ ['terms','Terms of service','These sample terms describe the use of the frame marketplace.',[{title:'Products and prices',text:'Product availability and final prices should be confirmed before ordering.'},{title:'Orders',text:'An order is subject to confirmation and product availability.'},{title:'Site content',text:'Please use the site lawfully and respect the rights of content owners.'}]],
+ ['shipping-returns','Shipping & returns','Find information about delivery and return requests for frames.',[{title:'Shipping',text:'Delivery times and charges depend on the destination and will be confirmed with the order.'},{title:'Returns',text:'If your frame arrives damaged or differs from your order, contact support with your order details and photos.'},{title:'Refunds',text:'Eligible refunds are reviewed after the return request is confirmed.'}]]
+].map(([id,title,intro,sections])=>({id,title,intro,sections,published:true}));
+const site={brandName:'Hot Wheels Frames',footerDescription:'Explore and order car frames for your collection.',supportEmail:'',logoUrl:'',heroSlides:[],heroInterval:5};
+module.exports={pages,site};
+

@@ -1,4 +1,5 @@
 "use client";
+import { FramePlaceholder } from "@/components/frame-placeholder";
 import { AddToBag } from "@/components/add-to-bag";
 
 import Image from "next/image";
@@ -7,7 +8,7 @@ import { useState } from "react";
 import { FrameCard, type Frame } from "@/components/frame-card";
 
 export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[] }) {
-  const images = [frame.imageUrl || "/media/fallback-image.png", ...(frame.imageUrls ?? [])];
+  const images = [frame.imageUrl, ...(frame.imageUrls ?? [])].filter((src): src is string => Boolean(src));
   const [active, setActive] = useState(0);
   return (
     <main className="frame-detail-page">
@@ -24,7 +25,7 @@ export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[]
       </div>
       <div className="detail-layout">
         <section className="detail-gallery" aria-label="Frame images">
-          <div className="detail-main-image"><Image src={images[active]} alt={`${frame.model} view ${active + 1}`} fill priority sizes="(max-width: 800px) 90vw, 45vw" /></div>
+          <div className="detail-main-image">{images.length ? <Image src={images[active]} alt={`${frame.model} view ${active + 1}`} fill priority sizes="(max-width: 800px) 90vw, 45vw" /> : <FramePlaceholder label={`${frame.model} image unavailable`} />}</div>
           {images.length > 1 && (
             <div className="detail-arrows">
               <button type="button" aria-label="Previous image" onClick={() => setActive((active - 1 + images.length) % images.length)}>‹</button>

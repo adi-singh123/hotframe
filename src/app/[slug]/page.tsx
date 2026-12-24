@@ -6,7 +6,7 @@ import { frameSlug } from "@/lib/frame-slug";
 export const dynamic = "force-dynamic";
 
 export default async function FramePage({ params }: { params: Promise<{ slug: string }> }) {
-  const frames = getPublishedFrames();
+  const frames = await getPublishedFrames();
   const { slug } = await params;
   const frame = frames.find((item) => frameSlug(item.model) === slug);
   if (!frame) notFound();

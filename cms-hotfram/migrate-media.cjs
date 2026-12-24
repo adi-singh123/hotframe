@@ -1,4 +1,4 @@
-const fs=require('node:fs');const path=require('node:path');const store=require('./store.cjs');
+const fs=require('node:fs');const path=require('node:path');const store=require('./local-store.cjs');
 const root=path.resolve(__dirname,'..');const publicDir=path.join(root,'public');const backupDir=path.join(root,'data','backups');fs.mkdirSync(backupDir,{recursive:true});
 const types={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm'};
 async function main(){

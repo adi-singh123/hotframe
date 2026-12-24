@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: { params: Promise<{ filename: string }> }) {
   const { filename } = await params;
   if (!/^[a-zA-Z0-9-]+\.(png|jpg|webp|mp4|webm)$/.test(filename)) return new Response(null, { status: 404 });
-  const info = store.mediaInfo(filename);
+  const info = await store.mediaInfo(filename);
   if (!info) return new Response(null, { status: 404 });
   const headers: Record<string, string> = { "Content-Type": info.content_type, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes" };
   let start = 0, end = info.size - 1, status = 200;
@@ -18,9 +18,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
   }
   headers["Content-Length"] = String(end - start + 1);
   let offset = start;
-  const stream = new ReadableStream<Uint8Array>({ pull(controller) {
+  const stream = new ReadableStream<Uint8Array>({ async pull(controller) {
     if (offset > end) { controller.close(); return; }
-    const bytes = store.readMedia(filename, offset, Math.min(262144, end - offset + 1));
+    const bytes = await store.readMedia(filename, offset, Math.min(262144, end - offset + 1));
     if (!bytes) { controller.error(new Error("Media read failed")); return; }
     controller.enqueue(new Uint8Array(bytes)); offset += bytes.length;
   } });

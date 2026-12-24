@@ -1,3 +1,4 @@
+import { FramePlaceholder } from "@/components/frame-placeholder";
 import { OrderButton } from "@/components/order-button";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function FrameCard({ frame, variant }: { frame: Frame; variant: "quick" |
     <article className={`frame-card frame-${variant}`}>
       <Link href={`/${frameSlug(frame.model)}`} className="frame-card-link" aria-label={`Order ${frame.model} for ${frame.price}`}>
         <div className="frame-media">
-          <Image src={frame.imageUrl || "/media/fallback-image.png"} alt={frame.model} fill sizes="(max-width: 600px) 75vw, (max-width: 900px) 43vw, 25vw" />
+          {frame.imageUrl ? <Image src={frame.imageUrl} alt={frame.model} fill sizes="(max-width: 600px) 75vw, (max-width: 900px) 43vw, 25vw" /> : <FramePlaceholder label={`${frame.model} image unavailable`} />}
         </div>
         <div className="frame-card-content frame-summary">
           <h3>{frame.model}</h3>

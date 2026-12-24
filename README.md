@@ -27,3 +27,18 @@ Open http://127.0.0.1:3001. With no `ADMIN_PASSWORD` set, the CMS is restricted 
 The services share `data/hotfram.sqlite`. Uploaded media is stored in SQLite. A seed database supplies the default logo and fallback image on first start. Local content, customer data, backups, and environment files are excluded from Git.
 
 For deployment, use persistent storage shared by both services, configure HTTPS and admin authentication, and back up the database. See [CMS documentation](cms-hotfram/README.md).
+
+## Turso database
+
+Set these server-side environment variables for both the storefront and CMS.
+
+```env
+TURSO_DATABASE_URL=libsql://your-database.turso.io
+TURSO_AUTH_TOKEN=your-token
+```
+
+Use `.env.local` for Next.js and `cms-hotfram/.env` for the CMS locally. Set the same values in each deployment's environment settings. Never commit tokens or expose them through `NEXT_PUBLIC_` variables.
+
+The adapter creates the relational schema on first access. The schema is in `cms-hotfram/schema.sql` and its bundled copy is in `cms-hotfram/schema.cjs`. Tables cover frames, highlights, media, videos, banner slides, users, sessions, bags, orders, stories and settings. The application keeps full record payloads alongside indexed columns for CMS compatibility.
+
+Existing local records and media are not automatically uploaded. Review and explicitly approve the content to be migrated before copying it to Turso. The SQLite fallback remains available when Turso is not configured.

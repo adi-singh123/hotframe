@@ -22,10 +22,10 @@ export async function POST(request: Request) {
     let user;
     if (body.mode === "signup") {
       if (!/^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,79}$/u.test(name)) return reply({ error: "Enter a valid name." }, 400);
-      user = createUser(name, email, password);
+      user = await createUser(name, email, password);
       if (!user) return reply({ error: "An account with this email already exists. Please sign in." }, 409);
     } else {
-      user = findUser(email);
+      user = await findUser(email);
       if (!verifyPassword(user, password)) { attempts.set(key, { count: entry && entry.until > now ? entry.count + 1 : 1, until: entry && entry.until > now ? entry.until : now + 600000 }); return reply({ error: "Email or password is incorrect." }, 401); }
     }
     if (!user) return reply({ error: "Unable to sign in." }, 401);
