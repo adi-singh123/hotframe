@@ -12,7 +12,7 @@ export async function generateMetadata():Promise<Metadata>{
 export default async function FramesPage(){
   const [frames,site]=await Promise.all([getPublishedFrames(),getSeoSite()]);
   const heading=site.seo.frames?.h1||"All frames";
-  return <><JsonLd data={webpage(site.origin,"/frames",site.seo.frames?.schemaName||heading,site.seo.frames?.schemaDescription||site.seo.frames?.description||"Browse collectible car frames.")}/>
+  return <><JsonLd data={webpage(site.origin,"/frames",heading,site.seo.frames?.description||"Browse collectible car frames.")}/>
     <Breadcrumbs origin={site.origin} items={[{name:"Home",path:"/"},{name:"Frames",path:"/frames"}]}/>
     <main className="section"><h1>{heading}</h1>{frames.length?<div className="frame-grid">{frames.map(frame=><FrameCard key={frame.id} frame={frame} variant="quick"/>)}</div>:<p>No frames are available yet.</p>}<PageFaq seo={site.seo.frames} defaults={[{question:"How can I compare frames?",answer:"Browse the frames and open each product to see its price and details."}]}/></main></>;
 }

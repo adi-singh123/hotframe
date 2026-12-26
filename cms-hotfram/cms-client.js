@@ -59,20 +59,20 @@ function slideEditor(form,data) {
  const interval=field(form,'Auto swipe interval (seconds)','heroInterval',data.heroInterval||5,'number');interval.min='2';interval.max='30';interval.step='1';
  form.readSlides=()=>Array.from(rows.children).map(row=>row.readSlide());
 }
-function seoEditor(form,data={},prefix='seo',title='Search engine settings'){
+function seoEditor(form,data={},prefix='seo',title='Search engine settings',withFaq=true,template=false){
  const group=el('fieldset',undefined,'highlight-editor');group.append(el('legend',title));
- group.append(el('p','Leave fields blank to use the page defaults. Schema type is generated from the content type.','muted'));
- for(const [key,label] of [['Title','SEO title'],['Description','Meta description'],['H1','Page H1'],['SchemaName','Schema name'],['SchemaDescription','Schema description']]){
+ group.append(el('p',template?'Use {{name}}, {{price}}, {{category}}, {{brand}} and {{description}}. Values are filled from each page.':'Leave fields blank to use the shared template or page defaults.','muted'));
+ for(const [key,label] of [['Title','SEO title'],['Description','Meta description'],['H1','Page H1']]){
   const input=field(group,label,prefix+key,data[key[0].toLowerCase()+key.slice(1)]||'','text',false);
-  input.maxLength=key==='Description'?320:key==='SchemaDescription'?500:160;
+  input.maxLength=key==='Description'?320:160;
  }
- uploadField(group,'Social sharing image',data.image||'',false,prefix+'Image');
- faqEditor(group,data.faqs||[],prefix);
- const label=el('label','Hide this page from search engines');const check=el('input');check.type='checkbox';check.name=prefix+'NoIndex';check.checked=!!data.noIndex;label.append(check);group.append(label);form.append(group);
+ if(withFaq)faqEditor(group,data.faqs||[],prefix);
+ if(!template){const label=el('label','Hide this page from search engines');const check=el('input');check.type='checkbox';check.name=prefix+'NoIndex';check.checked=!!data.noIndex;label.append(check);group.append(label);}
+ form.append(group);
 }
-function readSeo(values,prefix='seo',form){return {faqs:readFaqs(form,prefix),title:values[prefix+'Title']||'',description:values[prefix+'Description']||'',h1:values[prefix+'H1']||'',image:values[prefix+'Image']||'',schemaName:values[prefix+'SchemaName']||'',schemaDescription:values[prefix+'SchemaDescription']||'',noIndex:values[prefix+'NoIndex']==='on'};}
+function readSeo(values,prefix='seo',form){return {faqs:readFaqs(form,prefix),title:values[prefix+'Title']||'',description:values[prefix+'Description']||'',h1:values[prefix+'H1']||'',noIndex:values[prefix+'NoIndex']==='on'};}
 function faqEditor(group,initial,prefix){
- const section=el('fieldset',undefined,'highlight-editor');section.dataset.faqPrefix=prefix;section.append(el('legend','FAQ questions and answers'),el('p','Leave empty to use the page defaults. FAQs appear on the page and in its structured data.','muted'));
+ const section=el('fieldset',undefined,'highlight-editor');section.dataset.faqPrefix=prefix;section.append(el('legend','FAQ questions and answers'),el('p','Questions and answers appear on the page and in its structured data.','muted'));
  const rows=el('div',undefined,'highlight-rows');
  function add(item={}){if(rows.children.length>=12)return;const row=el('div',undefined,'faq-row');const q=el('input');q.placeholder='Question';q.value=item.question||'';q.maxLength=200;q.required=true;q.dataset.faqField='question';q.setAttribute('aria-label','FAQ question');const a=el('textarea');a.placeholder='Answer';a.value=item.answer||'';a.maxLength=1200;a.required=true;a.dataset.faqField='answer';a.setAttribute('aria-label','FAQ answer');const remove=el('button','Remove FAQ','danger');remove.type='button';remove.onclick=()=>row.remove();row.append(q,a,remove);rows.append(row);}
  initial.forEach(add);const button=el('button','Add FAQ');button.type='button';button.onclick=()=>add();section.append(rows,button);group.append(section);
@@ -83,7 +83,11 @@ function siteSeoEditor(form,data={}){
  seoEditor(form,data.home,'seoHome','Homepage SEO');
  seoEditor(form,data.frames,'seoFrames','Frames listing SEO');
  seoEditor(form,data.stories,'seoStories','Stories listing SEO');
+ for(const [kind,label] of [['frame','Frame detail template'],['story','Story detail template'],['page','Information page template']]){
+  seoEditor(form,data.templates?.[kind],'seoTemplate'+kind,label,true,true);
+ }
 }
+
 function sectionEditor(form,initial=[]) {
  const group=el('fieldset',undefined,'highlight-editor');group.append(el('legend','Page sections'));
  const rows=el('div',undefined,'highlight-rows');
@@ -123,10 +127,10 @@ function edit(record){current=record||null;renderList();const editor=$('editor')
  if(collection==='pages'){field(form,'Title','title',data.title);field(form,'Introduction','intro',data.intro,'textarea');sectionEditor(form,data.sections||[]);}
  if(collection==='settings'){field(form,'Brand name','brandName',data.brandName||'Hot Wheels Frames');field(form,'Footer description','footerDescription',data.footerDescription||'Explore and order car frames for your collection.','textarea');field(form,'Support email','supportEmail',data.supportEmail||'','email',false);uploadField(form,'Brand logo',data.logoUrl||'',false,'logoUrl');
  const defaults={"quickTitle":"Your quick look","quickDescription":"A few standout frames to get your search rolling.","priceTitle":"Search Carframe By Price","storyEyebrow":"FROM THE GARAGE","storyTitle":"Stories & inspiration","storyDescription":"Good cars have stories. Here are a few worth a look."};for(const [key,value] of Object.entries(defaults))field(form,({quickTitle:'Quick look heading',quickDescription:'Quick look description',priceTitle:'Price section heading',storyEyebrow:'Stories eyebrow',storyTitle:'Stories heading',storyDescription:'Stories description'})[key],key,data.homeCopy?.[key]||value);slideEditor(form,data);}
- if(['frames','stories','pages'].includes(collection))seoEditor(form,data.seo);
+ if(['frames','stories','pages'].includes(collection))seoEditor(form,data.seo,'seo','Page SEO overrides',false);
  if(collection==='settings')siteSeoEditor(form,data.seo);
  if(['frames','stories','pages'].includes(collection)){const label=el('label','Published');const check=el('input');check.type='checkbox';check.name='published';check.checked=data.published??true;label.append(check);form.append(label);}
  const actions=el('div',undefined,'actions');const save=el('button','Save');save.type='submit';actions.append(save);if(record&&['frames','stories'].includes(collection)){const del=el('button','Delete '+(collection==='frames'?'frame':'story'),'danger');del.type='button';del.onclick=()=>deleteRecord(record);actions.append(del);}form.append(actions);editor.append(form);
- form.onsubmit=async e=>{e.preventDefault();try{const values=Object.fromEntries(new FormData(form));if(['frames','stories','pages'].includes(collection))values.seo=readSeo(values,'seo',form);if(collection==='settings')values.seo={siteUrl:values.seoSiteUrl||'',home:readSeo(values,'seoHome',form),frames:readSeo(values,'seoFrames',form),stories:readSeo(values,'seoStories',form)};if(collection==='frames'){values.priceAmount=Number(values.priceAmount);values.imageUrls=(values.imageUrls||'').split('\n').map(x=>x.trim()).filter(Boolean);values.imageUrl=values.imageUrl||'';values.highlights=readHighlights(form);}if(collection==='pages')values.sections=form.readSections();if(collection==='settings'){values.homeCopy=Object.fromEntries(['quickTitle','quickDescription','priceTitle','storyEyebrow','storyTitle','storyDescription'].map(key=>[key,values[key]]));values.heroSlides=form.readSlides();values.heroInterval=Number(values.heroInterval);values.heroImage='';values.heroVideo='';}if(['frames','stories','pages'].includes(collection))values.published=form.elements.published.checked;const id=record?.id||(collection==='settings'?'site':crypto.randomUUID());await api('records/'+collection+'/'+id,{method:'PUT',body:JSON.stringify(values)});await load(collection);notice('Saved.');}catch(err){notice(err.message);}};
+ form.onsubmit=async e=>{e.preventDefault();try{const values=Object.fromEntries(new FormData(form));if(['frames','stories','pages'].includes(collection))values.seo=readSeo(values,'seo',form);if(collection==='settings')values.seo={siteUrl:values.seoSiteUrl||'',home:readSeo(values,'seoHome',form),frames:readSeo(values,'seoFrames',form),stories:readSeo(values,'seoStories',form),templates:Object.fromEntries(['frame','story','page'].map(kind=>[kind,readSeo(values,'seoTemplate'+kind,form)]))};if(collection==='frames'){values.priceAmount=Number(values.priceAmount);values.imageUrls=(values.imageUrls||'').split('\n').map(x=>x.trim()).filter(Boolean);values.imageUrl=values.imageUrl||'';values.highlights=readHighlights(form);}if(collection==='pages')values.sections=form.readSections();if(collection==='settings'){values.homeCopy=Object.fromEntries(['quickTitle','quickDescription','priceTitle','storyEyebrow','storyTitle','storyDescription'].map(key=>[key,values[key]]));values.heroSlides=form.readSlides();values.heroInterval=Number(values.heroInterval);values.heroImage='';values.heroVideo='';}if(['frames','stories','pages'].includes(collection))values.published=form.elements.published.checked;const id=record?.id||(collection==='settings'?'site':crypto.randomUUID());await api('records/'+collection+'/'+id,{method:'PUT',body:JSON.stringify(values)});await load(collection);notice('Saved.');}catch(err){notice(err.message);}};
 }
 $('new').onclick=()=>{edit(null);if(window.matchMedia('(max-width: 800px)').matches)$('editor').scrollIntoView({behavior:'smooth',block:'start'});};api('session').then(start).catch(stop);

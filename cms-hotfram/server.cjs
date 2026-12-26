@@ -116,7 +116,10 @@ async function handler(req,res){
   }
   if(collection==='pages' && id && !['about','contact','privacy-policy','terms','shipping-returns'].includes(id)) return send(res,403,{error:'Unsupported page.'});
   if(collection==='settings' && id && id!=='site') return send(res,403,{error:'Unsupported setting.'});
-  if(req.method==='GET') return send(res,200,id?await store.get(collection,id):(collection==='settings'?[await store.get('settings','site')]:await store.list(collection)));
+  if(req.method==='GET') {
+   if(collection==='settings'){const site=await store.get('settings','site');if(!site)return send(res,200,id?null:[]);const defaults=require('./seo-templates.cjs');const editable={...site,seo:{...site.seo,templates:site.seo?.templates||defaults}};return send(res,200,id?editable:[editable]);}
+   return send(res,200,id?await store.get(collection,id):await store.list(collection));
+  }
   if(req.method==='DELETE' && id && ['frames','stories'].includes(collection)) {await store.delete(collection,id);return send(res,200,{ok:true});}
   if(req.method==='PUT' && id) {
    const data=JSON.parse((await body(req)).toString());

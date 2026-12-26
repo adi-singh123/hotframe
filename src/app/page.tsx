@@ -18,14 +18,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const site = await getSeoSite();
   const heading=site.seo.home?.h1||"Car Frames for Collectors";
-  const description=site.seo.home?.schemaDescription||site.seo.home?.description||"Explore collectible car frames and compare prices.";
+  const description=site.seo.home?.description||"Explore collectible car frames and compare prices.";
   const copy = await getHomeCopy();
   const frames = await getPublishedFrames();
   const stories = await getPublishedStories();
   return <main>
     <JsonLd data={{"@context":"https://schema.org","@type":"WebSite","@id":absolute(site.origin,"/")+"#website",url:absolute(site.origin,"/"),name:site.brand}}/>
     <JsonLd data={{"@context":"https://schema.org","@type":"Organization","@id":absolute(site.origin,"/")+"#organization",url:absolute(site.origin,"/"),name:site.brand}}/>
-    <JsonLd data={webpage(site.origin,"/",site.seo.home?.schemaName||heading,description)}/>
+    <JsonLd data={webpage(site.origin,"/",heading,description)}/>
     <Hero />
     <div className="home-heading"><h1>{heading}</h1></div>
     {frames.length > 0 && <section className="section quick-section" id="quick-look"><div className="section-top"><SectionHeading title={copy.quickTitle} description={copy.quickDescription}/><Link className="text-link" href="/frames">See all frames <span>→</span></Link></div><div className="frame-grid">{frames.map(frame=><FrameCard key={frame.id} frame={frame} variant="quick"/>)}</div></section>}

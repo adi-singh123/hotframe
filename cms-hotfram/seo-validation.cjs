@@ -5,8 +5,6 @@ function text(value,max){
 }
 function cleanSeo(value={}){
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid SEO settings.');
- const image=text(value.image,300);
- if(image&&!/^\/media\/[a-zA-Z0-9-]+\.(png|jpg|webp)$/.test(image)&&!/^\/uploads\/[a-zA-Z0-9-]+\.(png|jpg|webp)$/.test(image))throw new Error('Use an uploaded SEO image.');
  const faqs=value.faqs||[];if(!Array.isArray(faqs)||faqs.length>12)throw new Error('Use up to 12 FAQs.');
  const cleanFaqs=faqs.map(f=>{
   if(!f)throw new Error('Complete every FAQ question and answer.');
@@ -15,7 +13,7 @@ function cleanSeo(value={}){
   if(!question||!answer)throw new Error('Complete every FAQ question and answer.');
   return {question,answer};
  });
- return {faqs:cleanFaqs,title:text(value.title,160),description:text(value.description,320),h1:text(value.h1,160),image,schemaName:text(value.schemaName,160),schemaDescription:text(value.schemaDescription,500),noIndex:value.noIndex===true};
+ return {faqs:cleanFaqs,title:text(value.title,160),description:text(value.description,320),h1:text(value.h1,160),noIndex:value.noIndex===true};
 }
 function cleanSiteSeo(value={}){
  const raw=text(value.siteUrl,300);
@@ -23,6 +21,7 @@ function cleanSiteSeo(value={}){
  if(raw){let url;try{url=new URL(raw);}catch{throw new Error('Enter a valid HTTPS site URL.');}
  if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw new Error('Enter an HTTPS site origin without a path.');
  siteUrl=url.origin;}
- return {siteUrl,home:cleanSeo(value.home),frames:cleanSeo(value.frames),stories:cleanSeo(value.stories)};
+ const templates={};for(const key of ['frame','story','page'])templates[key]=cleanSeo(value.templates?.[key]);
+ return {siteUrl,home:cleanSeo(value.home),frames:cleanSeo(value.frames),stories:cleanSeo(value.stories),templates};
 }
 module.exports={cleanSeo,cleanSiteSeo};
