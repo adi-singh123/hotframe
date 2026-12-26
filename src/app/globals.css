@@ -419,3 +419,9 @@ html { scroll-padding-top: 82px; }
   .home-benefits ul { grid-template-columns:1fr; gap:15px; }
   .benefit-icon { flex-basis:38px; height:38px; border-radius:10px; }
 }
+
+.bag-link { position:relative; display:grid; place-items:center; width:40px; height:40px; padding:0; border:1px solid #c9c8c3; border-radius:10px; color:#242b30; }
+.bag-link svg { width:23px; height:23px; }
+.bag-link:hover { background:#f1f0ed; }
+.bag-link:focus-visible { outline:2px solid #977500; outline-offset:3px; }
+.bag-link .bag-count { position:absolute; top:-6px; right:-7px; min-width:19px; height:19px; padding:0 4px; border:1px solid #e2e1de; font-size:10px; line-height:1; font-weight:700; }
