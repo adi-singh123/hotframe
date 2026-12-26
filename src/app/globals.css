@@ -406,3 +406,16 @@ html { scroll-padding-top: 82px; }
 .price-card-row .frame-media { background:transparent; }
 .detail-name-track span { color:#d6d5d1; }
 .customer-dialog, .order-dialog { background:#f1f0ed; }
+
+.home-benefits { background:#e5e1d9; border-block:1px solid #d8d3ca; padding:26px 7vw; }
+.home-benefits ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 44px; margin:0; padding:0; list-style:none; }
+.home-benefits li { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+.benefit-icon { flex:0 0 42px; height:42px; display:grid; place-items:center; border:1px solid #d6d1c8; border-radius:12px; background:#f2f0eb; color:#35414b; box-shadow:0 2px 4px #26221a0d; }
+.benefit-icon svg { width:21px; height:21px; }
+.home-benefits h2 { margin:1px 0 3px; color:#26333f; font-size:15px; line-height:1.3; font-weight:700; }
+.home-benefits p { margin:0; color:#505354; font-size:13px; line-height:1.45; }
+@media(max-width:600px) {
+  .home-benefits { padding:20px 16px; }
+  .home-benefits ul { grid-template-columns:1fr; gap:15px; }
+  .benefit-icon { flex-basis:38px; height:38px; border-radius:10px; }
+}
