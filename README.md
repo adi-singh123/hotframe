@@ -42,3 +42,23 @@ Use `.env.local` for Next.js and `cms-hotfram/.env` for the CMS locally. Set the
 The adapter creates the relational schema on first access. The schema is in `cms-hotfram/schema.sql` and its bundled copy is in `cms-hotfram/schema.cjs`. Tables cover frames, highlights, media, videos, banner slides, users, sessions, bags, orders, stories and settings. The application keeps full record payloads alongside indexed columns for CMS compatibility.
 
 Existing local records and media are not automatically uploaded. Review and explicitly approve the content to be migrated before copying it to Turso. The SQLite fallback remains available when Turso is not configured.
+
+## Google Sign-In
+
+Google Sign-In uses a Google Cloud **Web application** OAuth client. Create one in the [Google Cloud Console](https://console.cloud.google.com/apis/credentials), and configure the OAuth consent screen. While the app is in testing, add the Google accounts that will test it.
+
+Add this exact authorized redirect URI for the production storefront
+
+    https://hotframe-seven.vercel.app/api/auth/google/callback
+
+Set these server-side environment variables in the **storefront** Vercel project and redeploy
+
+    GOOGLE_CLIENT_ID=your-web-client-id
+    GOOGLE_CLIENT_SECRET=your-web-client-secret
+    GOOGLE_REDIRECT_URI=https://hotframe-seven.vercel.app/api/auth/google/callback
+
+For local development, add the matching localhost redirect URI in Google Cloud and set it in .env.local. The README development command uses port 3002, so use
+
+    GOOGLE_REDIRECT_URI=http://localhost:3002/api/auth/google/callback
+
+Keep the client secret private. Never use NEXT_PUBLIC_ for it. Google accounts are identified by their verified Google subject. An existing password account with the same email is not automatically linked.

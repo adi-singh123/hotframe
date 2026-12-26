@@ -20,7 +20,7 @@ const store = {
  saveUploadPart(id,part,bytes){if(part===0)db.prepare('DELETE FROM upload_parts WHERE created_at<?').run(Date.now()-3600000);db.prepare('INSERT OR REPLACE INTO upload_parts VALUES(?,?,?,?)').run(id,part,bytes,Date.now());},
  readUploadParts(id){return db.prepare('SELECT part,bytes FROM upload_parts WHERE upload_id=? ORDER BY part').all(id);},
  deleteUploadParts(id){db.prepare('DELETE FROM upload_parts WHERE upload_id=?').run(id);},
- createUser: (id,data) => db.prepare("INSERT OR IGNORE INTO records(collection,id,data) VALUES('users',?,?)").run(id,JSON.stringify({...data,id})).changes===1,
+ createUser: (id,data) => db.prepare("INSERT OR IGNORE INTO records(collection,id,data) SELECT 'users',?,? WHERE NOT EXISTS (SELECT 1 FROM records WHERE collection='users' AND lower(json_extract(data,'$.email'))=lower(?))").run(id,JSON.stringify({...data,id}),data.email).changes===1,
  putMedia: (name,type,bytes) => mediaPut.run(name,type,bytes),
  mediaInfo: name => mediaInfo.get(name) || null,
  readMedia: (name,start=0,length=-1) => mediaRead.get(start+1,length,name)?.bytes || null,

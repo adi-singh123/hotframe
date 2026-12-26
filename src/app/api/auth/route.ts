@@ -1,9 +1,10 @@
+import { googleEnabled } from "@/lib/google-auth";
 import { createUser, currentUser, endSession, findUser, publicUser, sameOrigin, startSession, verifyPassword } from "@/lib/customer-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const attempts = new Map<string, { count: number; until: number }>();
 const reply = (data: object, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
-export async function GET() { const user = await currentUser(); return reply({ user: user ? publicUser(user) : null }); }
+export async function GET() { const user = await currentUser(); return reply({ user: user ? publicUser(user) : null, googleEnabled: googleEnabled() }); }
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return reply({ error: "Invalid origin." }, 403);
   await endSession(); return reply({ ok: true });

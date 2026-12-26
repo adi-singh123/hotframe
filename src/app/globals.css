@@ -425,3 +425,9 @@ html { scroll-padding-top: 82px; }
 .bag-link:hover { background:#f1f0ed; }
 .bag-link:focus-visible { outline:2px solid #977500; outline-offset:3px; }
 .bag-link .bag-count { position:absolute; top:-6px; right:-7px; min-width:19px; height:19px; padding:0 4px; border:1px solid #e2e1de; font-size:10px; line-height:1; font-weight:700; }
+
+.google-signin { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:44px; border:1px solid #c8c7c2; border-radius:8px; background:#f8f7f4; color:#24282c; font-size:14px; font-weight:600; cursor:pointer; }
+.google-signin:hover { background:#e8e6e1; }
+.google-signin:focus-visible { outline:2px solid #977500; outline-offset:3px; }
+.auth-divider { display:flex; align-items:center; gap:12px; margin:18px 0; color:#666967; font-size:12px; }
+.auth-divider::before, .auth-divider::after { content:""; height:1px; flex:1; background:#d3d1ca; }

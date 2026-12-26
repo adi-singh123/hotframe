@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { store } from "@/lib/cms";
 const cookieName = "hotfram_customer";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-type User = { id: string; name: string; email: string; salt: string; passwordHash: string };
+type User = { id: string; name: string; email: string; salt: string; passwordHash: string; googleSub?: string };
 export type PublicUser = Pick<User, "id" | "name" | "email">;
 export function publicUser(user: User): PublicUser { return { id: user.id, name: user.name, email: user.email }; }
 export async function findUser(email: string) { return await store.get("users", hash(email)) as User | null; }
@@ -12,6 +12,20 @@ export async function createUser(name: string, email: string, password: string) 
   if (await store.get("users", id)) return null;
   const user: User = { id, name, email, salt, passwordHash: scryptSync(password, salt, 64).toString("hex") };
   return await store.createUser(id, user) ? user : null;
+}
+export async function googleUser(identity: {subject:string;email:string;name:string}): Promise<User|null> {
+  const {subject,email}=identity;
+  if(!subject||subject.length>255||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)||email.length>254)return null;
+  const id=hash("google:"+subject);
+  const existing=await store.get("users",id) as User|null;
+  if(existing)return existing.googleSub===subject?existing:null;
+  // Never link a password account solely by matching an email address.
+  if(await findUser(email))return null;
+  const name=identity.name.replace(/[^\p{L}\p{M} .'-]/gu,"").trim().slice(0,80)||"Google customer";
+  const user:User={id,name,email,googleSub:subject,salt:randomBytes(16).toString("hex"),passwordHash:randomBytes(64).toString("hex")};
+  if(await store.createUser(id,user))return user;
+  const raced=await store.get("users",id) as User|null;
+  return raced?.googleSub===subject?raced:null;
 }
 export function verifyPassword(user: User | null, password: string) {
   const candidate = scryptSync(password, user?.salt || "hotfram-invalid-user", 64);
