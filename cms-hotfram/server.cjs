@@ -111,8 +111,14 @@ async function handler(req,res){
   if(!match) return send(res,404,{error:'Not found'});
   const [,collection,id]=match;
   if(collection==='users') {
-   if(req.method!=='GET'||id)return send(res,405,{error:'Customer records are read only.'});
-   const users=await store.list('users');return send(res,200,users.map(u=>({id:u.id,name:u.name,email:u.email})));
+   if(req.method!=='GET')return send(res,405,{error:'Customer records are read only.'});
+   const summary=u=>({id:u.id,name:u.name||'',email:u.email||''});
+   if(id){
+    const user=await store.get('users',id);
+    if(!user)return send(res,404,{error:'Customer not found.'});
+    return send(res,200,{...summary(user),phone:user.phone||'',address:user.address||'',pincode:user.pincode||''});
+   }
+   const users=await store.list('users');return send(res,200,users.map(summary));
   }
   if(collection==='pages' && id && !['about','contact','privacy-policy','terms','shipping-returns'].includes(id)) return send(res,403,{error:'Unsupported page.'});
   if(collection==='settings' && id && id!=='site') return send(res,403,{error:'Unsupported setting.'});

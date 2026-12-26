@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:profile": "node tests/profile.integration.cjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

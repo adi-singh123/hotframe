@@ -5,7 +5,8 @@ import type { PublicUser } from "@/lib/customer-auth";
 
 export type BagItem = { frame: Frame; quantity: number };
 type Pending = {id:string;quantity:number};
-type CustomerContext = { user: PublicUser | null; items: BagItem[]; count: number; openLogin: () => void; signOut: () => Promise<void>; add: (id: string, quantity: number) => Promise<boolean>; update: (id: string, quantity: number) => Promise<void>; message: string };
+type ProfileFields = { name: string; phone: string; address: string; pincode: string };
+type CustomerContext = { ready: boolean; saveProfile: (fields: ProfileFields) => Promise<void>; user: PublicUser | null; items: BagItem[]; count: number; openLogin: () => void; signOut: () => Promise<void>; add: (id: string, quantity: number) => Promise<boolean>; update: (id: string, quantity: number) => Promise<void>; message: string };
 const Context = createContext<CustomerContext | null>(null);
 export function useCustomer() { const value = useContext(Context); if (!value) throw new Error("Customer provider missing"); return value; }
 async function request(path: string, method = "GET", data?: object) {
@@ -30,9 +31,11 @@ function GoogleIcon() {
 }
 export function CustomerProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null), [items, setItems] = useState<BagItem[]>([]);
+  const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false), [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
   const [googleEnabled,setGoogleEnabled]=useState(false);
+  const [loginForFrame,setLoginForFrame]=useState(false);
   const pending = useRef<Pending | null>(null), dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let live=true;
@@ -66,33 +69,39 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
               catch{if(live)setMessage("Signed in, but the frame could not be added to your bag.");}
             }else if(live)setMessage("Signed in with Google.");
           }else if(live){
-            pending.current=saved.pending||null;setMode("login");setOpen(true);
+            pending.current=saved.pending||null;setLoginForFrame(!!saved.pending);setMode("login");setOpen(true);
             setError(result==="account-exists"?"An account with this email already exists. Please sign in with your password.":result==="unavailable"?"Google sign-in is currently unavailable.":result==="cancelled"?"Google sign-in was cancelled.":"Google sign-in failed. Please try again.");
           }
         }
-      }catch{/* Keep signed out if the service is unavailable. */}
+      }catch{/* Keep signed out if the service is unavailable. */}finally{if(live)setReady(true);}
     })();
     return()=>{live=false;};
   },[]);
   useEffect(() => { const el = dialog.current; if (!el) return; if (open && !el.open) el.showModal(); else if (!open && el.open) el.close(); }, [open]);
-  const openLogin = useCallback(() => { pending.current = null; setError(""); setMode("login"); setOpen(true); }, []);
+  const openLogin = useCallback(() => { pending.current = null; setLoginForFrame(false); setError(""); setMode("login"); setOpen(true); }, []);
   function googleSignIn(){
     setError("");
     if(!googleEnabled){setError("Google sign-in is currently unavailable.");return;}
     try{
       sessionStorage.setItem("hotfram_google_flow",JSON.stringify({returnTo:window.location.pathname+window.location.search+window.location.hash,pending:pending.current}));
+      // OAuth requires a full browser navigation.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/api/auth/google");
     }catch{setError("Please enable browser storage to continue with Google.");}
   }
   async function add(id: string, quantity: number) {
     setMessage("");
-    if (!user) { pending.current = { id, quantity }; setError(""); setMode("login"); setOpen(true); return false; }
+    if (!user) { pending.current = { id, quantity }; setLoginForFrame(true); setError(""); setMode("login"); setOpen(true); return false; }
     try { const bag = await request("bag", "POST", { frameId: id, quantity }); setItems(bag.items); setMessage("Added to your bag."); return true; }
     catch (err) { setMessage(err instanceof Error ? err.message : "Unable to update bag."); return false; }
   }
   async function update(id: string, quantity: number) {
     try { const bag = await request("bag", "POST", { frameId: id, quantity, replace: true }); setItems(bag.items); setMessage(""); }
     catch (err) { setMessage(err instanceof Error ? err.message : "Unable to update bag."); }
+  }
+  async function saveProfile(fields: ProfileFields) {
+    const result = await request("profile", "PATCH", fields);
+    setUser(result.user);
   }
   async function signOut() { try { await request("auth", "DELETE"); setUser(null); setItems([]); setMessage("Signed out."); } catch { setMessage("Unable to sign out."); } }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -107,13 +116,13 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     } catch (err) { setError(err instanceof Error ? err.message : "Unable to sign in."); }
     finally { setBusy(false); }
   }
-  return <Context.Provider value={{ user, items, count: items.reduce((n, item) => n + item.quantity, 0), openLogin, signOut, add, update, message }}>
+  return <Context.Provider value={{ ready, saveProfile, user, items, count: items.reduce((n, item) => n + item.quantity, 0), openLogin, signOut, add, update, message }}>
     {children}
     <dialog ref={dialog} className="customer-dialog" onClose={() => { setOpen(false); pending.current = null; }} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="customer-dialog-content">
         <button type="button" className="dialog-close" aria-label="Close sign in" onClick={() => setOpen(false)}>×</button>
         <h2>{mode === "login" ? "Sign in" : "Create an account"}</h2>
-        <p>{pending.current ? "Sign in to add this frame to your bag." : "Access your Hotfram account."}</p>
+        <p>{loginForFrame ? "Sign in to add this frame to your bag." : "Access your Hotfram account."}</p>
         <button type="button" className="google-signin" onClick={googleSignIn} disabled={busy}><GoogleIcon/> Continue with Google</button>
         <div className="auth-divider"><span>or use email</span></div>
         <form key={mode} onSubmit={submit}>

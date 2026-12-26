@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import { store } from "@/lib/cms";
 const cookieName = "hotfram_customer";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-type User = { id: string; name: string; email: string; salt: string; passwordHash: string; googleSub?: string };
-export type PublicUser = Pick<User, "id" | "name" | "email">;
-export function publicUser(user: User): PublicUser { return { id: user.id, name: user.name, email: user.email }; }
+type User = { id: string; name: string; email: string; salt: string; passwordHash: string; googleSub?: string; phone?: string; address?: string; pincode?: string };
+export type PublicUser = Pick<User, "id" | "name" | "email" | "phone" | "address" | "pincode">;
+export function publicUser(user: User): PublicUser { return { id: user.id, name: user.name, email: user.email, phone: user.phone || "", address: user.address || "", pincode: user.pincode || "" }; }
 export async function findUser(email: string) { return await store.get("users", hash(email)) as User | null; }
 export async function createUser(name: string, email: string, password: string) {
   const id = hash(email), salt = randomBytes(16).toString("hex");
