@@ -4,7 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { frameSlug } from "@/lib/frame-slug";
 
+import type { Seo } from "@/lib/seo";
+
 export type Frame = {
+  seo?: Seo;
   id: string;
   model: string;
   price: string;

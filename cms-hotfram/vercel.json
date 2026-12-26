@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/handler.js": {
-      "includeFiles": "{index.html,cms-client.js,style.css,schema.cjs,content-defaults.cjs}"
+      "includeFiles": "{index.html,cms-client.js,style.css,schema.cjs,content-defaults.cjs,seo-validation.cjs}"
     }
   },
   "rewrites": [

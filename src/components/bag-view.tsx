@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useCustomer } from "@/components/customer-provider";
 import { OrderButton } from "@/components/order-button";
 import { frameSlug } from "@/lib/frame-slug";
-export function BagView() {
+export function BagView({children}:{children?:React.ReactNode}) {
   const { user, items, update, openLogin, message } = useCustomer();
   const [busy, setBusy] = useState(false);
   async function change(id: string, quantity: number) { setBusy(true); try { await update(id, quantity); } finally { setBusy(false); } }
@@ -22,5 +22,6 @@ export function BagView() {
       <aside className="bag-total"><h2>Order summary</h2><p>Total <strong>₹{total.toLocaleString("en-IN")}</strong></p><OrderButton bag className="detail-order" /></aside>
     </div>}
     {message && <p role="status">{message}</p>}
+    {children}
   </main>;
 }

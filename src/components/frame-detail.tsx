@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FrameCard, type Frame } from "@/components/frame-card";
 
-export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[] }) {
+export function FrameDetail({ frame, related, children }: { frame: Frame; related: Frame[]; children?: React.ReactNode }) {
   const images = [frame.imageUrl, ...(frame.imageUrls ?? [])].filter((src): src is string => Boolean(src));
   const [active, setActive] = useState(0);
   return (
@@ -15,7 +15,7 @@ export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[]
       <nav aria-label="Breadcrumb" className="frame-breadcrumb">
         <ol>
           <li><Link href="/">Home</Link></li>
-          <li><Link href="/#search">Car frames</Link></li>
+          <li><Link href="/frames">Car frames</Link></li>
           <li aria-current="page">{frame.model}</li>
         </ol>
       </nav>
@@ -34,7 +34,7 @@ export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[]
           )}
         </section>
         <section className="detail-info">
-          <h1>{frame.model}</h1>
+          <h1>{frame.seo?.h1 || frame.model}</h1>
           <p className="detail-price">{frame.price}</p>
           <AddToBag id={frame.id} />
         </section>
@@ -52,17 +52,7 @@ export function FrameDetail({ frame, related }: { frame: Frame; related: Frame[]
           <dl>{frame.highlights.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
         </section>
       )}
+      {children}
     </main>
   );
 }
-
-
-
-
-
-
-
-
-
-
-

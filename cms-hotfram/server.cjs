@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const store = require('./store.cjs');
+const {cleanSeo,cleanSiteSeo} = require('./seo-validation.cjs');
 const password = process.env.ADMIN_PASSWORD;
 const hosted = Boolean(process.env.VERCEL);
 const localOnly = !password && !hosted;
@@ -22,12 +23,12 @@ async function validate(collection, data) {
   if(!validText(data.model,80)||!['car','money','other'].includes(data.category)||!Number.isSafeInteger(data.priceAmount)||data.priceAmount<1||data.priceAmount>10000000) throw new Error('Enter a name, category and valid price.');
   if(!validImage(data.imageUrl||'')||!Array.isArray(data.imageUrls)||data.imageUrls.length>12||!data.imageUrls.every(validImage)) throw new Error('Use uploaded image paths.');
   if(!Array.isArray(data.highlights)||data.highlights.length>30||!data.highlights.every(x=>validText(x.label,80)&&validText(x.value,300))) throw new Error('Invalid product highlights.');
-  return {model:data.model.trim(),category:data.category.trim(),priceAmount:data.priceAmount,price:'₹'+data.priceAmount.toLocaleString('en-IN'),imageUrl:data.imageUrl||'',imageUrls:data.imageUrls,highlights:data.highlights,published:data.published===true};
+  return {seo:cleanSeo(data.seo),model:data.model.trim(),category:data.category.trim(),priceAmount:data.priceAmount,price:'₹'+data.priceAmount.toLocaleString('en-IN'),imageUrl:data.imageUrl||'',imageUrls:data.imageUrls,highlights:data.highlights,published:data.published===true};
  }
- if(collection==='stories') { if(!validText(data.title,160)||!validText(data.category,80)||!validText(data.label,80)||(data.body && !validText(data.body,20000))||!validImage(data.imageUrl||'')) throw new Error('Check the story title, category, label, content and image.'); return {title:data.title.trim(),category:data.category.trim(),label:data.label.trim(),body:data.body||'',imageUrl:data.imageUrl||'',published:data.published===true}; }
+ if(collection==='stories') { if(!validText(data.title,160)||!validText(data.category,80)||!validText(data.label,80)||(data.body && !validText(data.body,20000))||!validImage(data.imageUrl||'')) throw new Error('Check the story title, category, label, content and image.'); return {seo:cleanSeo(data.seo),title:data.title.trim(),category:data.category.trim(),label:data.label.trim(),body:data.body||'',imageUrl:data.imageUrl||'',published:data.published===true}; }
  if(collection==='pages') {
   if(!validText(data.title,120)||!validText(data.intro,1000)||!Array.isArray(data.sections)||data.sections.length>30||!data.sections.every(x=>validText(x.title,120)&&validText(x.text,3000))) throw new Error('Complete the page title, introduction and sections.');
-  return {title:data.title.trim(),intro:data.intro.trim(),sections:data.sections,published:data.published===true};
+  return {seo:cleanSeo(data.seo),title:data.title.trim(),intro:data.intro.trim(),sections:data.sections,published:data.published===true};
  }
  if(collection==='settings') {
   const previous=await store.get('settings','site')||{};
@@ -38,7 +39,7 @@ async function validate(collection, data) {
   if(!validText(data.brandName,100)||!validText(data.footerDescription,300)||!validImage(data.logoUrl||'')||(data.supportEmail && (typeof data.supportEmail!=='string'||data.supportEmail.length>254||!/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(data.supportEmail)))) throw new Error('Check the site name, footer, logo and support email.');
   const homeCopy=data.homeCopy||previous.homeCopy;
   if(homeCopy && !['quickTitle','quickDescription','priceTitle','storyEyebrow','storyTitle','storyDescription'].every(key=>validText(homeCopy[key],300)))throw new Error('Complete the homepage headings and descriptions.');
-  return {...previous,homeCopy,brandName:data.brandName.trim(),footerDescription:data.footerDescription.trim(),supportEmail:data.supportEmail||'',logoUrl:data.logoUrl||'',heroImage:data.heroImage||'',heroVideo:data.heroVideo||'',heroSlides:slides,heroInterval:interval};
+  return {...previous,seo:data.seo?cleanSiteSeo(data.seo):previous.seo,homeCopy,brandName:data.brandName.trim(),footerDescription:data.footerDescription.trim(),supportEmail:data.supportEmail||'',logoUrl:data.logoUrl||'',heroImage:data.heroImage||'',heroVideo:data.heroVideo||'',heroSlides:slides,heroInterval:interval};
  }
  throw new Error('Unsupported collection.');
 }
