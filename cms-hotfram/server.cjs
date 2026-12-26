@@ -6,7 +6,6 @@ const store = require('./store.cjs');
 const password = process.env.ADMIN_PASSWORD;
 const hosted = Boolean(process.env.VERCEL);
 const localOnly = !password && !hosted;
-if (password && password.length < 16) throw new Error('ADMIN_PASSWORD must have at least 16 characters.');
 const hash = crypto.scryptSync(password || crypto.randomBytes(32).toString('hex'), 'hotfram-admin', 32);
 const tokenHash = token => crypto.createHash('sha256').update(token).digest('hex');
 const attempts = new Map();
