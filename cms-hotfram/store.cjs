@@ -8,7 +8,7 @@ function getStore(){
  active=url?require('./remote-store.cjs'):require('./local-store.cjs');
  return active;
 }
-for(const method of ['get','list','put','delete','putMedia','mediaInfo','readMedia','createUser']){
+for(const method of ['get','list','put','delete','putMedia','mediaInfo','readMedia','createUser','saveUploadPart','readUploadParts','deleteUploadParts','consumeAdminAttempt']){
  module.exports[method]=(...args)=>getStore()[method](...args);
 }
 module.exports.close=()=>active?.close?.();

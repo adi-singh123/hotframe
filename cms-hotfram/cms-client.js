@@ -3,6 +3,13 @@ const collections=['frames','stories','settings','pages','orders','users'];
 let collection='frames', current=null, records=[];
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
 function notice(text=''){$('notice').textContent=text;}
+async function uploadMedia(file,type){
+ const limit=(type==='video'?50:32)*1024*1024;if(file.size>limit)throw Error('File exceeds the upload limit.');
+ if(file.size<=2*1024*1024)return api(type==='video'?'upload-video':'upload',{method:'POST',body:file});
+ const id=crypto.randomUUID(),size=1024*1024,count=Math.ceil(file.size/size);
+ for(let i=0;i<count;i++)await api('upload-part/'+id+'/'+i,{method:'POST',body:file.slice(i*size,(i+1)*size)});
+ return api('upload-complete',{method:'POST',body:JSON.stringify({id,type,count})});
+}
 async function api(path,options={}){const res=await fetch('/api/'+path,{...options,headers:{...(options.body && !(options.body instanceof Blob)?{'Content-Type':'application/json'}:{}),...options.headers}});const data=await res.json();if(!res.ok)throw new Error(data.error||'Request failed');return data;}
 function start(session={}){ $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=!!session.localOnly;load('frames'); }
 function stop(){ $('login').hidden=false;$('workspace').hidden=true;$('logout').hidden=true; }
@@ -23,7 +30,7 @@ function uploadField(form,label,initial,multiple=false,fieldName='') {
  file.onchange=async()=>{const files=Array.from(file.files||[]);if(!files.length)return;clearLocal();preview.replaceChildren();
   for(const f of files){const url=URL.createObjectURL(f);localUrls.push(url);image(url,'Selected image preview');}
   file.disabled=true;status.textContent='Compressing and uploading…';
-  try {for(const f of files){if(f.size>32*1024*1024)throw Error('Each image must be under 32 MB.');const result=await api('upload',{method:'POST',body:f});text.value=multiple?[text.value.trim(),result.url].filter(Boolean).join('\n'):result.url;}
+  try {for(const f of files){if(f.size>32*1024*1024)throw Error('Each image must be under 32 MB.');const result=await uploadMedia(f,'image');text.value=multiple?[text.value.trim(),result.url].filter(Boolean).join('\n'):result.url;}
    status.textContent='Upload complete. Save the record to publish the image.';
   }catch(err){status.textContent=err.message;}finally{file.disabled=false;file.value='';show();}
  };
@@ -42,7 +49,7 @@ function slideEditor(form,data) {
   const preview=el('div',undefined,'slide-preview');const status=el('p','Choose media to upload.','muted');
   function show(){preview.replaceChildren();if(!src.value)return;const media=el(type.value==='video'?'video':'img');media.src=src.value.replace(/^\/uploads\//,'/media/');if(type.value==='video'){media.controls=true;media.playsInline=true;}else media.alt=alt.value||'Slide preview';preview.append(media);}
   function update(){file.accept=type.value==='video'?'video/mp4,video/webm':'image/png,image/jpeg,image/webp';show();}type.onchange=()=>{src.value='';update();};src.oninput=show;
-  file.onchange=async()=>{const f=file.files[0];if(!f)return;file.disabled=true;status.textContent='Uploading…';try{const result=await api(type.value==='video'?'upload-video':'upload',{method:'POST',body:f});src.value=result.url;status.textContent='Uploaded. Save settings to publish.';show();}catch(err){status.textContent=err.message;}finally{file.disabled=false;file.value='';}};
+  file.onchange=async()=>{const f=file.files[0];if(!f)return;file.disabled=true;status.textContent='Uploading…';try{const result=await uploadMedia(f,type.value);src.value=result.url;status.textContent='Uploaded. Save settings to publish.';show();}catch(err){status.textContent=err.message;}finally{file.disabled=false;file.value='';}};
   const remove=el('button','Delete banner','danger');remove.type='button';remove.onclick=()=>{if(confirm('Delete this banner slide? Save settings to publish the change.'))row.remove();};
   row.append(type,file,src,alt,preview,status,remove);row.readSlide=()=>({type:type.value,src:src.value.trim(),alt:alt.value.trim()});update();rows.append(row);
  }

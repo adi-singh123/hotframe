@@ -15,7 +15,11 @@ const mediaPut = db.prepare('INSERT INTO media (name, content_type, bytes) VALUE
 const mediaInfo = db.prepare('SELECT content_type, length(bytes) AS size FROM media WHERE name=?');
 const mediaRead = db.prepare('SELECT substr(bytes, ?, ?) AS bytes FROM media WHERE name=?');
 db.exec('CREATE TABLE IF NOT EXISTS media (name TEXT PRIMARY KEY, content_type TEXT NOT NULL, bytes BLOB NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+db.exec('CREATE TABLE IF NOT EXISTS upload_parts (upload_id TEXT NOT NULL, part INTEGER NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(upload_id,part))');
 const store = {
+ saveUploadPart(id,part,bytes){if(part===0)db.prepare('DELETE FROM upload_parts WHERE created_at<?').run(Date.now()-3600000);db.prepare('INSERT OR REPLACE INTO upload_parts VALUES(?,?,?,?)').run(id,part,bytes,Date.now());},
+ readUploadParts(id){return db.prepare('SELECT part,bytes FROM upload_parts WHERE upload_id=? ORDER BY part').all(id);},
+ deleteUploadParts(id){db.prepare('DELETE FROM upload_parts WHERE upload_id=?').run(id);},
  createUser: (id,data) => db.prepare("INSERT OR IGNORE INTO records(collection,id,data) VALUES('users',?,?)").run(id,JSON.stringify({...data,id})).changes===1,
  putMedia: (name,type,bytes) => mediaPut.run(name,type,bytes),
  mediaInfo: name => mediaInfo.get(name) || null,

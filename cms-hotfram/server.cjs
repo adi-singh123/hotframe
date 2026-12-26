@@ -4,8 +4,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const store = require('./store.cjs');
 const password = process.env.ADMIN_PASSWORD;
-const localOnly = !password;
-if (!localOnly && password.length < 16) throw new Error('ADMIN_PASSWORD must have at least 16 characters.');
+const hosted = Boolean(process.env.VERCEL);
+const localOnly = !password && !hosted;
+if (password && password.length < 16) throw new Error('ADMIN_PASSWORD must have at least 16 characters.');
 const hash = crypto.scryptSync(password || crypto.randomBytes(32).toString('hex'), 'hotfram-admin', 32);
 const tokenHash = token => crypto.createHash('sha256').update(token).digest('hex');
 const attempts = new Map();
@@ -42,11 +43,30 @@ async function validate(collection, data) {
  }
  throw new Error('Unsupported collection.');
 }
-http.createServer(async(req,res)=>{
+async function saveMediaUpload(type,bytes){
+ if(type==='video'){
+  let ext='';if(bytes.length>=12&&bytes.toString('ascii',4,8)==='ftyp')ext='mp4';
+  else if(bytes.length>=4&&bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3])))ext='webm';
+  if(!ext)throw new Error('Upload an MP4 or WebM video.');
+  const name=crypto.randomUUID()+'.'+ext;await store.putMedia(name,ext==='mp4'?'video/mp4':'video/webm',bytes);return {url:'/media/'+name};
+ }
+ const sharp=require('sharp');let compressed;
+ try{
+  for(const [width,height,quality] of [[1600,2000,82],[1600,2000,68],[1400,1750,58],[1100,1375,50],[800,1000,42]]){
+   compressed=await sharp(bytes,{limitInputPixels:40000000}).rotate().resize({width,height,fit:'inside',withoutEnlargement:true}).webp({quality}).toBuffer();
+   if(compressed.length<=2*1024*1024)break;
+  }
+  if(!compressed||compressed.length>2*1024*1024)throw new Error();
+ }catch{throw new Error('Choose a valid image under 32 MB and 40 megapixels.');}
+ const name=crypto.randomUUID()+'.webp';await store.putMedia(name,'image/webp',compressed);
+ return {url:'/media/'+name,originalBytes:bytes.length,storedBytes:compressed.length};
+}
+async function handler(req,res){
  try {
+  if(hosted && !password)return send(res,503,{error:'CMS administrator configuration is required.'});
   if (localOnly && (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host||''))) return send(res,403,{error:'Local access only.'});
   const url=new URL(req.url,'http://localhost'); const pathname=url.pathname;
-  if(req.method==='GET' && ['/', '/app.js', '/style.css'].includes(pathname)) { const file=pathname==='/'?'index.html':pathname.slice(1); const types={'index.html':'text/html; charset=utf-8','app.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8'}; return send(res,200,fs.readFileSync(path.join(__dirname,file)),types[file]); }
+  if(req.method==='GET' && ['/', '/cms-client.js', '/style.css'].includes(pathname)) { const file=pathname==='/'?'index.html':pathname.slice(1); const types={'index.html':'text/html; charset=utf-8','cms-client.js':'text/javascript; charset=utf-8','style.css':'text/css; charset=utf-8'}; return send(res,200,fs.readFileSync(path.join(__dirname,file)),types[file]); }
   const media=pathname.match(/^\/media\/([a-zA-Z0-9-]+\.(png|jpg|webp|mp4|webm))$/);
   if(req.method==='GET' && media) {
    const info=await store.mediaInfo(media[1]);if(!info)return send(res,404,{error:'Media not found.'});
@@ -55,37 +75,37 @@ http.createServer(async(req,res)=>{
   if(!pathname.startsWith('/api/')) return send(res,404,{error:'Not found'});
   if(req.method!=='GET' && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(res,403,{error:'Invalid origin'});
   if(pathname==='/api/login' && req.method==='POST') {
-   const ip=req.socket.remoteAddress; const record=attempts.get(ip)||{count:0,until:Date.now()+600000}; if(record.until<Date.now()){record.count=0;record.until=Date.now()+600000;} if(record.count>=10) return send(res,429,{error:'Too many attempts. Try again in 10 minutes.'});
+   const ip=hosted?(req.headers['x-real-ip']||req.socket.remoteAddress):req.socket.remoteAddress;
+   const rateId='attempt-'+tokenHash(String(ip||'unknown'));let record;
+   if(hosted){if(await store.consumeAdminAttempt(rateId,Date.now())>10)return send(res,429,{error:'Too many attempts. Try again in 10 minutes.'});}
+   else {record=attempts.get(ip)||{count:0,until:Date.now()+600000};if(record.until<Date.now()){record.count=0;record.until=Date.now()+600000;}if(record.count>=10)return send(res,429,{error:'Too many attempts. Try again in 10 minutes.'});}
    const input=JSON.parse((await body(req,4096)).toString()); const candidate=crypto.scryptSync(String(input.password||''),'hotfram-admin',32);
-   if(!crypto.timingSafeEqual(hash,candidate)){record.count++;attempts.set(ip,record);return send(res,401,{error:'Invalid password.'});}
-   attempts.delete(ip);const token=crypto.randomBytes(32).toString('hex');await store.put('adminSessions',tokenHash(token),{expires:Date.now()+8*3600000});
+   if(!crypto.timingSafeEqual(hash,candidate)){if(record){record.count++;attempts.set(ip,record);}return send(res,401,{error:'Invalid password.'});}
+   if(hosted)await store.delete('adminSessions',rateId);else attempts.delete(ip);const token=crypto.randomBytes(32).toString('hex');await store.put('adminSessions',tokenHash(token),{expires:Date.now()+8*3600000});
    res.setHeader('Set-Cookie',`hotfram_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${production?'; Secure':''}`);return send(res,200,{ok:true});
   }
   const token=localOnly ? 'local' : await session(req); if(!token) return send(res,401,{error:'Sign in required.'});
   if(pathname==='/api/logout' && req.method==='POST') {if(!localOnly)await store.delete('adminSessions',tokenHash(token));res.setHeader('Set-Cookie','hotfram_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true});}
   if(pathname==='/api/session' && req.method==='GET') return send(res,200,{ok:true,localOnly});
-  if(pathname==='/api/upload-video' && req.method==='POST') {
-   const bytes=await body(req,50*1024*1024);
-   let ext=''; if(bytes.length>=12 && bytes.toString('ascii',4,8)==='ftyp') ext='mp4';
-   else if(bytes.length>=4 && bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3]))) ext='webm';
-   if(!ext)return send(res,400,{error:'Upload an MP4 or WebM video.'});
-   const name=crypto.randomUUID()+'.'+ext;await store.putMedia(name,ext==='mp4'?'video/mp4':'video/webm',bytes);
-   return send(res,200,{url:'/media/'+name});
+  const part=pathname.match(/^\/api\/upload-part\/([a-f0-9-]{36})\/(\d{1,2})$/);
+  if(part && req.method==='POST'){
+   const index=Number(part[2]);if(index>=50)return send(res,400,{error:'Too many upload parts.'});
+   const bytes=await body(req,1024*1024);if(!bytes.length)return send(res,400,{error:'Empty upload part.'});
+   await store.saveUploadPart(part[1],index,bytes);return send(res,200,{ok:true});
   }
-  if(pathname==='/api/upload' && req.method==='POST') {
-   const bytes=await body(req,32*1024*1024);
-   const sharp=require('sharp');let compressed;
-   try {
-    const maxBytes=2*1024*1024;
-    for(const [width,height,quality] of [[1600,2000,82],[1600,2000,68],[1400,1750,58],[1100,1375,50],[800,1000,42]]) {
-     compressed=await sharp(bytes,{limitInputPixels:40000000}).rotate().resize({width,height,fit:'inside',withoutEnlargement:true}).webp({quality}).toBuffer();
-     if(compressed.length<=maxBytes) break;
-    }
-    if(!compressed || compressed.length>maxBytes) throw new Error('Image exceeds limit');
-   }
-   catch { return send(res,400,{error:'Choose a valid image under 32 MB and 40 megapixels.'}); }
-   const name=crypto.randomUUID()+'.webp';await store.putMedia(name,'image/webp',compressed);
-   return send(res,200,{url:'/media/'+name,originalBytes:bytes.length,storedBytes:compressed.length});
+  if(pathname==='/api/upload-complete' && req.method==='POST'){
+   const input=JSON.parse((await body(req,4096)).toString());
+   if(!/^[a-f0-9-]{36}$/.test(input.id||'')||!['image','video'].includes(input.type)||!Number.isInteger(input.count)||input.count<1||input.count>50)return send(res,400,{error:'Invalid upload.'});
+   const parts=await store.readUploadParts(input.id);
+   if(parts.length!==input.count||parts.some((p,i)=>p.part!==i))return send(res,400,{error:'Upload parts are missing.'});
+   const bytes=Buffer.concat(parts.map(p=>p.bytes));const limit=input.type==='video'?50*1024*1024:32*1024*1024;
+   if(bytes.length>limit)return send(res,400,{error:'Upload exceeds the size limit.'});
+   const result=await saveMediaUpload(input.type,bytes);await store.deleteUploadParts(input.id);return send(res,200,result);
+  }
+  if(['/api/upload','/api/upload-video'].includes(pathname) && req.method==='POST'){
+   const type=pathname==='/api/upload-video'?'video':'image';
+   const bytes=await body(req,(type==='video'?50:32)*1024*1024);
+   return send(res,200,await saveMediaUpload(type,bytes));
   }
   const match=pathname.match(/^\/api\/records\/(frames|stories|settings|orders|pages|users)(?:\/([a-zA-Z0-9-]+))?$/);
   if(!match) return send(res,404,{error:'Not found'});
@@ -107,7 +127,9 @@ http.createServer(async(req,res)=>{
   }
   return send(res,405,{error:'Method not allowed'});
  } catch(error) { if(!res.headersSent && !res.destroyed) send(res,400,{error:error.message||'Request failed'}); }
-}).listen(Number(process.env.PORT||3001),localOnly ? '127.0.0.1' : (process.env.HOST||'127.0.0.1'),()=>console.log('CMS listening on port '+(process.env.PORT||3001)));
+}
+module.exports=handler;
+if(require.main===module)http.createServer(handler).listen(Number(process.env.PORT||3001),localOnly ? '127.0.0.1' : (process.env.HOST||'127.0.0.1'),()=>console.log('CMS listening on port '+(process.env.PORT||3001)));
 
 
 
