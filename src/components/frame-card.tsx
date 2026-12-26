@@ -6,7 +6,6 @@ import { frameSlug } from "@/lib/frame-slug";
 
 export type Frame = {
   id: string;
-  make: string;
   model: string;
   price: string;
   priceAmount: number;

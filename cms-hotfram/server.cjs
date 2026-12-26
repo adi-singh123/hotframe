@@ -19,10 +19,10 @@ function validImage(value) { return typeof value==='string' && (value==='' || /^
 function validVideo(value) { return typeof value==='string' && (value==='' || /^\/media\/[a-zA-Z0-9-]+\.(mp4|webm)$/.test(value)); }
 async function validate(collection, data) {
  if(collection==='frames') {
-  if(!validText(data.model,80)||!validText(data.category,80)||!Number.isSafeInteger(data.priceAmount)||data.priceAmount<1||data.priceAmount>10000000) throw new Error('Enter a name, category and valid price.');
+  if(!validText(data.model,80)||!['car','money','other'].includes(data.category)||!Number.isSafeInteger(data.priceAmount)||data.priceAmount<1||data.priceAmount>10000000) throw new Error('Enter a name, category and valid price.');
   if(!validImage(data.imageUrl||'')||!Array.isArray(data.imageUrls)||data.imageUrls.length>12||!data.imageUrls.every(validImage)) throw new Error('Use uploaded image paths.');
   if(!Array.isArray(data.highlights)||data.highlights.length>30||!data.highlights.every(x=>validText(x.label,80)&&validText(x.value,300))) throw new Error('Invalid product highlights.');
-  return {model:data.model.trim(),category:data.category.trim(),make:validText(data.make||'Frame',80)?data.make||'Frame':'Frame',priceAmount:data.priceAmount,price:'₹'+data.priceAmount.toLocaleString('en-IN'),imageUrl:data.imageUrl||'',imageUrls:data.imageUrls,highlights:data.highlights,published:data.published===true};
+  return {model:data.model.trim(),category:data.category.trim(),priceAmount:data.priceAmount,price:'₹'+data.priceAmount.toLocaleString('en-IN'),imageUrl:data.imageUrl||'',imageUrls:data.imageUrls,highlights:data.highlights,published:data.published===true};
  }
  if(collection==='stories') { if(!validText(data.title,160)||!validText(data.category,80)||!validText(data.label,80)||(data.body && !validText(data.body,20000))||!validImage(data.imageUrl||'')) throw new Error('Check the story title, category, label, content and image.'); return {title:data.title.trim(),category:data.category.trim(),label:data.label.trim(),body:data.body||'',imageUrl:data.imageUrl||'',published:data.published===true}; }
  if(collection==='pages') {
