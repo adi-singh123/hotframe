@@ -13,7 +13,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   const [frames,site]=await Promise.all([getPublishedFrames(),getSeoSite()]);
   const frame=frames.find(item=>frameSlug(item.model)===slug);
   if(!frame)return {robots:{index:false}};
-  return pageMetadata(site.origin,"/"+slug,{title:frame.model+" | "+site.brand,description:"Explore "+frame.model+" frame, product details and price at "+site.brand+".",image:frame.imageUrl||frame.imageUrls?.[0]},contentSeo("frame",frame.seo,site,{name:frame.model,price:frame.price,category:frame.category,description:"Explore "+frame.model+" frame details and price."}));
+  return pageMetadata(site.origin,"/"+slug,{title:frame.model+" | "+site.brand,description:"Explore "+frame.model+" frame, product details and price at "+site.brand+".",image:frame.imageUrl||frame.imageUrls?.[0]||site.logoImage},contentSeo("frame",frame.seo,site,{name:frame.model,price:frame.price,category:frame.category,description:"Explore "+frame.model+" frame details and price."}));
 }
 export default async function FramePage({ params }: Props) {
   const {slug}=await params;

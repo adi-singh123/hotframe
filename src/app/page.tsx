@@ -12,7 +12,7 @@ import { getSeoSite, JsonLd, pageMetadata, webpage, absolute } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const site=await getSeoSite();
-  return pageMetadata(site.origin,"/",{title:site.brand+" | Car Frames for Collectors",description:"Explore collectible car frames, compare prices and order your favorite designs at "+site.brand+".",image:site.image},site.seo.home);
+  return pageMetadata(site.origin,"/",{title:site.brand+" | Car Frames for Collectors",description:"Explore collectible car frames, compare prices and order your favorite designs at "+site.brand+".",image:site.logoImage},site.seo.home);
 }
 
 export default async function Home() {
@@ -24,7 +24,7 @@ export default async function Home() {
   const stories = await getPublishedStories();
   return <main>
     <JsonLd data={{"@context":"https://schema.org","@type":"WebSite","@id":absolute(site.origin,"/")+"#website",url:absolute(site.origin,"/"),name:site.brand}}/>
-    <JsonLd data={{"@context":"https://schema.org","@type":"Organization","@id":absolute(site.origin,"/")+"#organization",url:absolute(site.origin,"/"),name:site.brand}}/>
+    <JsonLd data={{"@context":"https://schema.org","@type":"Organization","@id":absolute(site.origin,"/")+"#organization",url:absolute(site.origin,"/"),name:site.brand,logo:absolute(site.origin,site.logoImage)}}/>
     <JsonLd data={webpage(site.origin,"/",heading,description)}/>
     <Hero />
     <div className="home-heading"><h1>{heading}</h1></div>

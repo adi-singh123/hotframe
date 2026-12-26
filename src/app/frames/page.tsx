@@ -7,7 +7,7 @@ import { getSeoSite, JsonLd, pageMetadata, webpage } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export async function generateMetadata():Promise<Metadata>{
   const site=await getSeoSite();
-  return pageMetadata(site.origin,"/frames",{title:"Car Frames | "+site.brand,description:"Browse collectible car frames and compare prices at "+site.brand+"."},site.seo.frames);
+  return pageMetadata(site.origin,"/frames",{title:"Car Frames | "+site.brand,description:"Browse collectible car frames and compare prices at "+site.brand+".",image:site.logoImage},site.seo.frames);
 }
 export default async function FramesPage(){
   const [frames,site]=await Promise.all([getPublishedFrames(),getSeoSite()]);

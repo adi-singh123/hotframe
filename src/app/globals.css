@@ -390,3 +390,6 @@ html { scroll-padding-top: 82px; }
 .page-faq details p { line-height:1.65; margin:10px 0 0; white-space:pre-line; }
 .faq-row { display:grid; gap:8px; padding:10px 0; }
 .faq-row textarea { min-height:80px; }
+
+.brand-logo-header img { width:auto; max-width:150px; height:48px; object-fit:contain; border-radius:0; }
+@media(max-width:600px) { .brand-logo-header img { height:40px; max-width:120px; } }

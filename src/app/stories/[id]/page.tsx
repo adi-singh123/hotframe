@@ -15,7 +15,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   if(!story?.published)return {robots:{index:false}};
   const description=String(story.body||story.title).replace(/s+/g," ").slice(0,160);
   const seo=contentSeo("story",story.seo as Seo,site,{name:String(story.title),category:String(story.category),description});
-  return pageMetadata(site.origin,"/stories/"+id,{title:String(story.title)+" | "+site.brand,description,image:String(story.imageUrl||"")},seo);
+  return pageMetadata(site.origin,"/stories/"+id,{title:String(story.title)+" | "+site.brand,description,image:String(story.imageUrl||site.logoImage)},seo);
 }
 export default async function StoryPage({params}:Props){
   const {id}=await params;

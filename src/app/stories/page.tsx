@@ -7,7 +7,7 @@ import { getSeoSite, JsonLd, pageMetadata, webpage } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 export async function generateMetadata():Promise<Metadata>{
   const site=await getSeoSite();
-  return pageMetadata(site.origin,"/stories",{title:"Stories | "+site.brand,description:"Read stories and inspiration for car frame collectors."},site.seo.stories);
+  return pageMetadata(site.origin,"/stories",{title:"Stories | "+site.brand,description:"Read stories and inspiration for car frame collectors.",image:site.logoImage},site.seo.stories);
 }
 export default async function StoriesPage(){
   const [stories,site]=await Promise.all([getPublishedStories(),getSeoSite()]);

@@ -10,8 +10,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
-  try { const site = await getSiteSettings(); return { title: site.brandName, description: site.footerDescription }; }
-  catch { return { title: "Hot Wheels Frames" }; }
+  try { const site = await getSiteSettings(); return { title: site.brandName, description: site.footerDescription, icons: { icon: site.logoUrl || "/hotframe-mark.svg", apple: site.logoUrl || "/apple-touch-icon.png" } }; }
+  catch { return { title: "Hot Wheels Frames", icons: { icon: "/hotframe-mark.svg", apple: "/apple-touch-icon.png" } }; }
 }
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   let site = { brandName: "Hot Wheels Frames", footerDescription: "", supportEmail: "", logoUrl: "" };

@@ -15,7 +15,7 @@ export function originFor(value?: string) {
 export async function getSeoSite() {
   const site = await store.get("settings", "site");
   const seo = (site?.seo || {}) as SiteSeo;
-  return { origin: originFor(seo.siteUrl), image: String((Array.isArray(site?.heroSlides) ? site.heroSlides.find((s: {type?:string})=>s.type==="image")?.src : "") || site?.heroImage || ""), brand: String(site?.brandName || "Hot Wheels Frames"), seo };
+  return { origin: originFor(seo.siteUrl), logoImage: String(site?.logoUrl || "/hotframe-og.png"), brand: String(site?.brandName || "Hot Wheels Frames"), seo };
 }
 export function resolveSeo(record: Seo|undefined, template: Seo|undefined, vars: SeoVariables): Seo {
   const values: Record<string,string> = {name:vars.name,brand:vars.brand,price:vars.price||"",category:vars.category||"",description:vars.description||""};
@@ -36,7 +36,7 @@ export function absolute(origin: string, path: string) {
 export function pageMetadata(origin: string, path: string, fallback: {title: string; description: string; image?: string}, seo: Seo = {}): Metadata {
   const title = seo.title || fallback.title;
   const description = seo.description || fallback.description;
-  const image = fallback.image;
+  const image = fallback.image || "/hotframe-og.png";
   const url = absolute(origin, path);
   return {
     title: { absolute: title }, description, alternates: { canonical: url },
@@ -59,5 +59,5 @@ export async function managedMetadata(id: string): Promise<Metadata> {
   const [site, page] = await Promise.all([getSeoSite(), store.get("pages", id)]);
   if (!page?.published) return { robots: { index: false } };
   const seo=contentSeo("page",page.seo as Seo,site,{name:String(page.title),description:String(page.intro)});
-  return pageMetadata(site.origin, "/" + id, { title: String(page.title) + " | " + site.brand, description: String(page.intro) }, seo);
+  return pageMetadata(site.origin, "/" + id, { title: String(page.title) + " | " + site.brand, description: String(page.intro), image:site.logoImage }, seo);
 }
