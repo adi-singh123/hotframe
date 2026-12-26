@@ -10,7 +10,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
-  try { const site = await getSiteSettings(); return { title: site.brandName, description: site.footerDescription, icons: { icon: site.logoUrl || "/hotframe-mark.svg", apple: site.logoUrl || "/apple-touch-icon.png" } }; }
+  try { const site = await getSiteSettings(); return { title: site.brandName, description: site.footerDescription, icons: { icon: [{url:"/brand-icon",type:"image/png",sizes:"512x512"}], apple: [{url:"/brand-icon?size=180",sizes:"180x180"}] } }; }
   catch { return { title: "Hot Wheels Frames", icons: { icon: "/hotframe-mark.svg", apple: "/apple-touch-icon.png" } }; }
 }
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

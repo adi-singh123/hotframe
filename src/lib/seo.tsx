@@ -15,7 +15,7 @@ export function originFor(value?: string) {
 export async function getSeoSite() {
   const site = await store.get("settings", "site");
   const seo = (site?.seo || {}) as SiteSeo;
-  return { origin: originFor(seo.siteUrl), logoImage: String(site?.logoUrl || "/hotframe-og.png"), brand: String(site?.brandName || "Hot Wheels Frames"), seo };
+  return { origin: originFor(seo.siteUrl), logoUrl: String(site?.logoUrl || "/hotframe-logo.png"), logoImage: "/brand-social-image", brand: String(site?.brandName || "Hot Wheels Frames"), seo };
 }
 export function resolveSeo(record: Seo|undefined, template: Seo|undefined, vars: SeoVariables): Seo {
   const values: Record<string,string> = {name:vars.name,brand:vars.brand,price:vars.price||"",category:vars.category||"",description:vars.description||""};
@@ -36,7 +36,7 @@ export function absolute(origin: string, path: string) {
 export function pageMetadata(origin: string, path: string, fallback: {title: string; description: string; image?: string}, seo: Seo = {}): Metadata {
   const title = seo.title || fallback.title;
   const description = seo.description || fallback.description;
-  const image = fallback.image || "/hotframe-og.png";
+  const image = fallback.image || "/brand-social-image";
   const url = absolute(origin, path);
   return {
     title: { absolute: title }, description, alternates: { canonical: url },
